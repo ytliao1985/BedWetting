@@ -20,6 +20,21 @@ function isValidEndpoint(url) {
   return /^https:\/\/script\.google\.com\/\S+\/exec$/.test(url);
 }
 
+/** 連接連結：資料放在 # 後面，瀏覽器不會把這一段傳給網站伺服器 */
+function makeConnectLink(pageUrl, { url, passcode }) {
+  return `${pageUrl.split('#')[0]}#connect?${new URLSearchParams({ u: url, p: passcode })}`;
+}
+
+/** 從連結取出連線設定；不是有效的連接連結就回傳 null */
+function parseConnectLink(text) {
+  const at = text.indexOf('#connect?');
+  if (at < 0) return null;
+  const params = new URLSearchParams(text.slice(at + '#connect?'.length).trim());
+  const url = params.get('u') ?? '';
+  const passcode = params.get('p') ?? '';
+  return isValidEndpoint(url) && passcode ? { url, passcode } : null;
+}
+
 function createStore({
   storage = window.localStorage,
   fetchFn = (...args) => window.fetch(...args),
@@ -193,6 +208,8 @@ function createStore({
 window.DryStore = {
   SyncError,
   isValidEndpoint,
+  makeConnectLink,
+  parseConnectLink,
   createStore,
 };
 })();

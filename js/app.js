@@ -5,7 +5,9 @@
 const {
   STREAK_BONUS, STREAK_LENGTH, addDays, addMonths, computeStats, monthlyStats, starsLit, toDateString,
 } = window.DryLogic;
-const { createStore, isValidEndpoint } = window.DryStore;
+const {
+  createStore, isValidEndpoint, makeConnectLink, parseConnectLink,
+} = window.DryStore;
 
 const store = createStore();
 const $ = (id) => document.getElementById(id);
@@ -510,6 +512,117 @@ function syncText() {
   return `上次同步：${time}。${pending}`;
 }
 
+const connectLink = () => makeConnectLink(window.location.href, store.config());
+
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(message);
+  } catch {
+    window.prompt('瀏覽器不允許自動複製，請手動複製這個連結：', text);
+  }
+}
+
+function showQr() {
+  const code = window.qrcode(0, 'M');
+  code.addData(connectLink(), 'Byte');
+  code.make();
+  const n = code.getModuleCount();
+  const MARGIN = 4;
+  const size = n + MARGIN * 2;
+  let path = '';
+  for (let row = 0; row < n; row += 1) {
+    for (let col = 0; col < n; col += 1) {
+      if (code.isDark(row, col)) path += `M${col + MARGIN} ${row + MARGIN}h1v1h-1z`;
+    }
+  }
+  openDialog('用另一支手機掃描', [
+    s(
+      'svg',
+      { class: 'qr', viewBox: `0 0 ${size} ${size}`, role: 'img', 'aria-label': '連接用 QR code', 'shape-rendering': 'crispEdges' },
+      s('rect', { width: size, height: size, fill: '#fff' }),
+      s('path', { d: path, fill: '#000' }),
+    ),
+    h('p', {}, '打開手機相機對準 QR code，再點出現的連結。'),
+    h('p', { class: 'muted small' }, 'QR code 裡有通關碼，只給家人掃描，不要截圖公開。'),
+  ], [], () => true);
+}
+
+/** 先詢問再連接，避免點到別人的連結就把紀錄傳出去 */
+function askConnect(config) {
+  const current = store.config();
+  if (current.url === config.url && current.passcode === config.passcode) {
+    toast('這台裝置已經連接好了');
+    store.sync();
+    return;
+  }
+  const iosBrowser = navigator.standalone === false;
+  openDialog('連接家人的紀錄？', [
+    h('p', {}, '連接後，這台裝置的紀錄會和家人的試算表合併，之後自動同步。只連接家人給你的連結。'),
+    store.status().connected && h('p', {}, '這台裝置已連接另一份試算表，繼續會改連新的這一份。'),
+    iosBrowser && h('div', {}, h('strong', {}, 'iPhone 建議用主畫面版：'), h(
+      'ol',
+      { class: 'steps' },
+      h('li', {}, '按下面的「複製連結」'),
+      h('li', {}, '按 Safari 的分享，選「加入主畫面」'),
+      h('li', {}, '從主畫面打開，到「設定」按「貼上連接連結」'),
+    )),
+  ].filter(Boolean), [
+    iosBrowser && h('button', {
+      class: 'btn primary',
+      type: 'button',
+      onclick: () => copyText(makeConnectLink(window.location.href, config), '複製好了，接著加入主畫面'),
+    }, '複製連結'),
+    h('button', { class: iosBrowser ? 'btn' : 'btn primary', type: 'submit' }, iosBrowser ? '直接在 Safari 連接' : '連接'),
+  ], () => {
+    if (!attempt(() => store.configure(config.url, config.passcode))) return false;
+    store.sync().then(() => {
+      const { error } = store.status();
+      toast(error ? SYNC_ERRORS[error] : '連接好了，紀錄會自動同步');
+    });
+    return true;
+  });
+}
+
+async function pasteLink() {
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    text = window.prompt('請貼上連接連結：') ?? '';
+    if (!text) return;
+  }
+  const config = parseConnectLink(text);
+  if (config) askConnect(config);
+  else toast('剪貼簿裡不是連接連結，請先複製一次');
+}
+
+/** 從 QR code 或連結打開時，先清掉網址裡的通關碼再詢問 */
+function handleConnectHash() {
+  if (!window.location.hash.startsWith('#connect')) return;
+  const config = parseConnectLink(window.location.hash);
+  window.history.replaceState(null, '', '#settings');
+  if (config) askConnect(config);
+  else toast('這個連接連結不完整，請重新掃描或複製');
+}
+
+function shareSection() {
+  const body = window.location.protocol === 'file:'
+    ? [h('p', { class: 'muted' }, '請改從 GitHub Pages 網址打開本頁並連接，才能產生手機可用的 QR code。')]
+    : [
+      h('p', { class: 'muted' }, '不用再輸入網址和通關碼，掃描後就能連接。'),
+      h(
+        'div',
+        { class: 'actions' },
+        h('button', { class: 'btn primary', onclick: showQr }, '顯示 QR code'),
+        h('button', {
+          class: 'btn', onclick: () => copyText(connectLink(), '複製好了。連結裡有通關碼，只傳給家人'),
+        }, '複製連接連結'),
+      ),
+    ];
+  return h('section', { class: 'card stack' }, h('h2', {}, '連接其他手機'), body);
+}
+
 function settingsView() {
   const config = store.config();
   const { connected } = store.status();
@@ -543,6 +656,9 @@ function settingsView() {
       { class: 'card stack' },
       h('h2', {}, 'Google 雲端硬碟同步'),
       h('p', { id: 'sync-status', role: 'status' }, syncText()),
+      !connected && h('p', { class: 'muted' }, '家裡已有裝置連接好了嗎？在那台的「設定」按「顯示 QR code」，再用這支手機的相機掃描。'),
+      !connected && h('div', {}, h('button', { class: 'btn primary', onclick: pasteLink }, '貼上連接連結')),
+      !connected && h('p', { class: 'muted' }, '第一次設定，請填入下面兩項：'),
       h(
         'form',
         { class: 'stack', onsubmit: connect },
@@ -557,6 +673,7 @@ function settingsView() {
       ),
       h('p', { class: 'muted small' }, '設定步驟寫在專案的 README。網址和通關碼只存在這台裝置，請不要公開。'),
     ),
+    connected && shareSection(),
     h(
       'section',
       { class: 'card stack' },
@@ -603,7 +720,7 @@ function render() {
     if (a.hash === `#${tab}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  view.replaceChildren(...VIEWS[tab]());
+  view.replaceChildren(...VIEWS[tab]().filter(Boolean));
 }
 
 let stale = false;
@@ -641,10 +758,12 @@ store.subscribe((reason) => {
 });
 
 window.addEventListener('hashchange', () => {
+  const fromLink = window.location.hash.startsWith('#connect');
   stale = false;
+  handleConnectHash();
   render();
   window.scrollTo(0, 0);
-  view.focus({ preventScroll: true });
+  if (!fromLink) view.focus({ preventScroll: true });
 });
 window.addEventListener('storage', () => store.reload());
 window.addEventListener('online', () => store.sync());
@@ -654,6 +773,7 @@ document.addEventListener('visibilitychange', () => {
   store.sync();
 });
 
+handleConnectHash();
 render();
 store.sync();
 navigator.storage?.persist?.(); // 請瀏覽器盡量不要自動清掉本機副本

@@ -1,7 +1,7 @@
 const {
   addDays, computeStats, isValidDate, monthlyStats, normalizeRecord, starsLit,
 } = window.DryLogic;
-const { createStore } = window.DryStore;
+const { createStore, makeConnectLink, parseConnectLink } = window.DryStore;
 
 const { setup, doPost, changePasscode, fakeGoogle } = window;
 const results = [];
@@ -165,6 +165,12 @@ await test('通關碼錯誤不會讀寫資料', async () => {
   changePasscode();
   await a.store.sync();
   eq(a.store.status().error, 'auth');
+});
+await test('連接連結可以還原，無效的會被擋下', () => {
+  const config = { url: 'https://script.google.com/macros/s/AKfy_c-1/exec', passcode: 'a+b &#1' };
+  eq(parseConnectLink(makeConnectLink('https://x.github.io/app/#settings', config)), config);
+  eq(parseConnectLink('https://x.github.io/app/#settings'), null);
+  eq(parseConnectLink(makeConnectLink('https://x/', { url: 'https://evil.com/exec', passcode: 'p' })), null);
 });
 await test('匯出再匯入，備份不含通關碼', () => {
   const text = a.store.exportJson();
