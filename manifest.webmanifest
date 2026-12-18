@@ -1,0 +1,13 @@
+{
+  "name": "乾爽星星",
+  "short_name": "乾爽星星",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1e2a5e",
+  "theme_color": "#1e2a5e",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
