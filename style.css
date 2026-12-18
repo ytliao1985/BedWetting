@@ -1,15 +1,15 @@
 :root {
   color-scheme: light;
-  --page: #eef2fa;
+  --page: #e9f5fc;
   --surface: #ffffff;
-  --ink: #1b2447;
-  --ink-2: #56608a;
-  --line: #d9dfef;
-  --soft: #e6ebf8;
-  --accent: #34479b;
+  --ink: #12304a;
+  --ink-2: #4a647a;
+  --line: #cfe2ef;
+  --soft: #ddeefa;
+  --accent: #0068ad;
   --on-accent: #ffffff;
-  --night-1: #1e2a5e;
-  --night-2: #43539f;
+  --night-1: #0b1f4d;
+  --night-2: #0070b0;
   --star: #ffcf4a;
   --star-ink: #3a2a00;
   --danger: #a8322f;
@@ -19,16 +19,16 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #10142a;
-    --surface: #191e38;
-    --ink: #eef1fc;
-    --ink-2: #a9b2d6;
-    --line: #313961;
-    --soft: #262d50;
-    --accent: #a9b8ff;
-    --on-accent: #141a38;
-    --night-1: #1b2453;
-    --night-2: #35438a;
+    --page: #0a1a28;
+    --surface: #122637;
+    --ink: #edf6fc;
+    --ink-2: #a3bccf;
+    --line: #28445a;
+    --soft: #1c384e;
+    --accent: #7cc8ff;
+    --on-accent: #06263d;
+    --night-1: #091a40;
+    --night-2: #00659e;
     --danger: #ff9a94;
     --series-dry: #338ced;
     --series-wet: #e76624;
@@ -79,14 +79,32 @@ input, textarea {
 }
 textarea { min-height: 4.5rem; resize: vertical; }
 
-/* 今天：夜空 */
+/* 今天：太空 */
 .sky {
   background: linear-gradient(var(--night-1), var(--night-2));
-  color: #fff; border-radius: 1.5rem; padding: 1.25rem 1rem 1.4rem; margin-bottom: 1rem; text-align: center;
+  color: #fff; border-radius: 1.5rem; padding: 1.25rem 1rem 3.6rem; margin-bottom: 1.4rem; text-align: center;
+  position: relative;
 }
+.sky > :not(.space):not(.collar) { position: relative; }
+.space {
+  position: absolute; inset: 0 0 2.25rem; overflow: hidden; border-radius: 1.5rem 1.5rem 0 0;
+  background:
+    radial-gradient(circle at 34% 12%, #fff 1.2px, transparent 2px),
+    radial-gradient(circle at 63% 9%, #ffffffb3 1px, transparent 1.8px),
+    radial-gradient(circle at 70% 34%, #fff 1.4px, transparent 2.2px),
+    radial-gradient(circle at 29% 36%, #ffffffb3 1px, transparent 1.8px),
+    radial-gradient(circle at 6% 47%, #fff 1.3px, transparent 2.1px),
+    radial-gradient(circle at 95% 44%, #ffffffb3 1px, transparent 1.8px),
+    radial-gradient(circle at 4% 88%, #ffffffb3 1px, transparent 1.8px),
+    radial-gradient(circle at 96% 90%, #fff 1.3px, transparent 2.1px);
+}
+.space svg { position: absolute; }
+.space svg:nth-child(1) { left: 5%; top: .9rem; width: 2.2rem; }
+.space svg:nth-child(2) { left: 14%; top: 3.6rem; width: 2.9rem; }
+.space svg:nth-child(3) { right: 4%; top: 1.1rem; width: 4.4rem; }
 .sky .points { font-size: 3.5rem; font-weight: 700; line-height: 1.15; }
 .sky .unit { font-size: 1.1rem; font-weight: 600; margin-left: .3rem; }
-.sky .sub { color: #d6ddfb; }
+.sky .sub { color: #dcf0fc; }
 .night-stars {
   display: flex; justify-content: center; align-items: center; gap: 2%;
   list-style: none; padding: 0; margin: .9rem 0 .7rem;
@@ -101,7 +119,14 @@ textarea { min-height: 4.5rem; resize: vertical; }
 }
 .night-stars .lit svg { fill: var(--star); stroke: var(--star); }
 .night-stars span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; padding-top: .25rem; }
+.night-stars .goal span { padding: 0 0 23%; }
 .night-stars .lit span { color: var(--star-ink); }
+.night-stars .goal:not(.lit) svg * { fill: rgb(255 255 255 / .12); }
+.night-stars .goal.lit svg { stroke: none; }
+.collar { position: absolute; inset: auto 0 1.4rem; height: .85rem; background: #c8202f; }
+.collar svg { position: absolute; left: 50%; top: -.45rem; width: 2.5rem; transform: translateX(-50%); fill: none; }
+.pocket { display: flex; align-items: center; gap: .6rem; }
+.pocket svg { width: 3rem; height: 3rem; fill: none; }
 
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .choice {

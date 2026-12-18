@@ -16,6 +16,12 @@ const dialog = $('dialog');
 
 const STAR = '<path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/>';
 const CLOUD = '<path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 10.1 4.5 4.5 0 0 1 17.5 19z"/>';
+const DORAYAKI = '<path fill="#f0b35a" d="M2.5 11.6C2.5 6.6 7 4.2 12 4.2s9.5 2.4 9.5 7.4z"/><path fill="#f0b35a" d="M3 13.8h18c0 4-4 6-9 6s-9-2-9-6z"/><rect fill="#6b3222" x="2" y="11.2" width="20" height="3" rx="1.5"/>';
+const BELL = '<circle cx="12" cy="12" r="10" fill="#ffcf4a" stroke="#7a5200" stroke-width="1.2"/><path d="M2.4 9.4h19.2M2.4 11.8h19.2" stroke="#7a5200" stroke-width="1.2"/><circle cx="12" cy="15.4" r="1.7" fill="#7a5200"/><path d="M12 16v5.6" stroke="#7a5200" stroke-width="1.4"/>';
+const PLANET = '<circle cx="12" cy="12" r="6.6" fill="#f2a65a"/><path d="M5.8 9.8h12.4M5.5 13h13" stroke="#d9813a" stroke-width="1.5"/><path d="M5.9 14.3c-3 1.8-4.4 3.3-3.9 4.1.8 1.3 6-.7 11.6-4.2S23 6.800 22.200 5.500c-.5-.8-2.600-.4-5.500.8" fill="none" stroke="#ffe3a8" stroke-width="1.5" stroke-linecap="round"/>';
+const MOON = '<path fill="#ffe9a6" d="M15.500 3a9.300 9.300 0 1 0 5.700 13.300A8 8 0 0 1 15.500 3z"/>';
+const ROCKET = '<g transform="rotate(40 12 12)"><path fill="#ffcf4a" d="M9.800 18.500h4.400L12 23.500z"/><path fill="#e5484d" d="M8 12.500 4.800 17v2.200l3.700-1.600zM16 12.500l3.200 4.500v2.200l-3.700-1.600z"/><path fill="#fff" d="M12 1.200c3 2.600 4.300 6 4.300 9.800 0 2.800-.6 5.300-1.500 7.500H9.200C8.300 16.300 7.700 13.800 7.700 11c0-3.800 1.300-7.200 4.300-9.800z"/><path fill="#e5484d" d="M12 1.200c1.500 1.300 2.600 2.900 3.300 4.700H8.700c.7-1.800 1.800-3.400 3.300-4.700z"/><circle cx="12" cy="10.300" r="2" fill="#2b9fe0" stroke="#12304a" stroke-width=".8"/></g>';
+const POCKET = '<g transform="translate(5 -.5) scale(.58) rotate(-12 12 12)">' + DORAYAKI + '</g><path d="M2 10h20a10 10 0 0 1-20 0z" fill="#fff" stroke="#0068ad" stroke-width="1.2" stroke-linejoin="round"/>';
 const NOTE_HINT = '例如：睡前喝了水、半夜有起來上廁所';
 
 // ── 小工具 ──────────────────────────────
@@ -79,7 +85,7 @@ const currentStats = () => computeStats(store.list('entries'), store.list('redem
 function celebrate() {
   const box = $('stars');
   box.replaceChildren(...Array.from({ length: 24 }, (_, i) => {
-    const star = icon(STAR);
+    const star = icon([DORAYAKI, STAR, ROCKET, STAR, PLANET, STAR][i % 6]);
     star.style.left = `${(i * 37) % 100}%`;
     star.style.animationDelay = `${(i % 8) * 0.12}s`;
     return star;
@@ -145,8 +151,8 @@ function todayView() {
 
   const lit = starsLit(stats.currentStreak, Boolean(entry));
   const left = STREAK_LENGTH - lit;
-  let message = `再連續 ${left} 天，就多得 ${STREAK_BONUS} 點`;
-  if (left === 0) message = `集滿 5 顆星，多得 ${STREAK_BONUS} 點！`;
+  let message = `再連續 ${left} 天，就能拿到銅鑼燒，多得 ${STREAK_BONUS} 點`;
+  if (left === 0) message = `集滿了！吃到銅鑼燒，多得 ${STREAK_BONUS} 點`;
   else if (entry?.status === 'wet') message = '沒關係，點數都還在，今晚重新開始';
 
   const note = h('textarea', {
@@ -165,7 +171,7 @@ function todayView() {
     return h(
       'li',
       { class: `${i < lit ? 'lit' : ''} ${goal ? 'goal' : ''}` },
-      icon(STAR),
+      icon(goal ? DORAYAKI : STAR),
       goal && h('span', {}, `+${STREAK_BONUS}`),
     );
   });
@@ -174,12 +180,14 @@ function todayView() {
     h(
       'section',
       { class: 'sky' },
+      h('div', { class: 'space', 'aria-hidden': 'true' }, icon(MOON), icon(ROCKET), icon(PLANET)),
       h('p', { class: 'sub' }, '目前有'),
       h('p', { class: 'points' }, String(stats.balance), h('span', { class: 'unit' }, '點')),
-      h('ol', { class: 'night-stars', role: 'img', 'aria-label': `這一輪集了 ${lit} 顆星，共 5 顆` }, stars),
+      h('ol', { class: 'night-stars', role: 'img', 'aria-label': `這一輪集了 ${lit} 格，共 5 格` }, stars),
       h('p', {}, message),
       stats.currentStreak > STREAK_LENGTH
         && h('p', { class: 'sub small' }, `已經連續 ${stats.currentStreak} 天`),
+      h('div', { class: 'collar', 'aria-hidden': 'true' }, icon(BELL)),
     ),
     h(
       'section',
@@ -323,7 +331,7 @@ function rewardsView() {
   );
 
   return [
-    h('h1', {}, '獎品'),
+    h('h1', { class: 'pocket' }, icon(POCKET), '獎品百寶袋'),
     h(
       'section',
       { class: 'card stack' },
